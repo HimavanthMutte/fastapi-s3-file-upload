@@ -1,0 +1,27 @@
+from typing import Annotated
+from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+users = []
+
+
+class RegisterRequest(BaseModel):
+    username: Annotated[str, Field(min_length=3, max_length=50)]
+    email: Annotated[str, Field(min_length=5, max_length=100, pattern=r"^[^@]+@[^@]+\.[^@]+$")]
+    password: Annotated[str, Field(min_length=6, max_length=100)]
+
+
+@app.post("/register", status_code=status.HTTP_201_CREATED)
+def register_user(request: RegisterRequest):
+    for user in users:
+        if user["username"] == request.username or user["email"] == request.email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User with this username or email already exists",
+            )
+
+    user_data = request.model_dump()
+    users.append(user_data)
+    return {"message": "User registered successfully", "username": request.username, "email": request.email}
