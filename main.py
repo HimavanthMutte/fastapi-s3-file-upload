@@ -1,15 +1,17 @@
 from typing import Annotated
 from fastapi import FastAPI, HTTPException, status
+from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
 
 app = FastAPI()
+password_hash = PasswordHash.recommended()
 
 users = []
 
 
 class RegisterRequest(BaseModel):
     username: Annotated[str, Field(min_length=3, max_length=50)]
-    email: Annotated[str, Field(min_length=5, max_length=100, pattern=r"^[^@]+@[^@]+\.[^@]+$")]
+    email: Annotated[str, Field(min_length=5, max_length=100)]
     password: Annotated[str, Field(min_length=6, max_length=100)]
 
 
@@ -23,5 +25,6 @@ def register_user(request: RegisterRequest):
             )
 
     user_data = request.model_dump()
+    user_data["password"] = password_hash.hash(request.password)
     users.append(user_data)
     return {"message": "User registered successfully", "username": request.username, "email": request.email}
